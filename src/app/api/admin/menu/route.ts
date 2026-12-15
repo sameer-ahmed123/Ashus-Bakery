@@ -23,7 +23,7 @@ const productSchema = z.object({
   prepTimeNotice: z.string().trim().max(200).optional(),
   inStock: z.boolean(),
   isFeatured: z.boolean().optional(),
-}).refine((product) => Boolean(product.images?.length || product.imageUrl), "At least one product image is required.");
+});
 
 export async function GET() {
   return NextResponse.json({ products: (await getCatalog()).products });
@@ -33,6 +33,11 @@ export async function POST(request: NextRequest) {
   const parsed = productSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid product details." }, { status: 400 });
   try {
+    const catalog = await getCatalog();
+    const isExistingProduct = catalog.products.some((product) => product.id === parsed.data.id);
+    if (!isExistingProduct && !parsed.data.images?.length && !parsed.data.imageUrl) {
+      return NextResponse.json({ error: "New products need at least one photo." }, { status: 400 });
+    }
     await updateProduct({
       ...parsed.data,
       images: parsed.data.images?.length ? parsed.data.images : parsed.data.imageUrl ? [parsed.data.imageUrl] : [],

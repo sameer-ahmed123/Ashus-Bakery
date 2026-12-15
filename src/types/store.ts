@@ -31,6 +31,7 @@ export type StoreSettings = {
   phone: string;
   address: string;
   freeDeliveryThreshold?: number;
+  heroImageUrl?: string;
 };
 export type Catalog = {
   products: Product[];

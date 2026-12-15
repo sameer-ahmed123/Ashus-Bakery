@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PostHogProvider } from "./providers";
 import "./globals.css";
 
-const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Kitchen";
-const neighborhood = process.env.NEXT_PUBLIC_NEIGHBORHOOD || "Your Neighborhood";
-const city = process.env.NEXT_PUBLIC_CITY || "Your City";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://example.com";
+const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Bakery";
+const neighborhood = process.env.NEXT_PUBLIC_NEIGHBORHOOD || "Bahria Town Phase 7";
+const city = process.env.NEXT_PUBLIC_CITY || "Gilgit";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vixrog.com";
+const bodyFont = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body", display: "swap" });
+const displayFont = Fraunces({ subsets: ["latin"], weight: "variable", axes: ["SOFT", "WONK", "opsz"], variable: "--font-display-face", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -20,5 +23,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#faf7f2", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><PostHogProvider>{children}</PostHogProvider><SpeedInsights /><Analytics /></body></html>;
+  return <html lang="en"><body className={`${bodyFont.variable} ${displayFont.variable} font-sans`}><PostHogProvider>{children}</PostHogProvider><SpeedInsights /><Analytics /></body></html>;
 }

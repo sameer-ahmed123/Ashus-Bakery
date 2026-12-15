@@ -3,7 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import posthog from "posthog-js";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { initializePostHog } from "@/lib/analytics";
+
+const loadMotionFeatures = () => import("motion/react").then(({ domMax }) => domMax);
 
 export function PostHogProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -19,5 +22,5 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
     posthog.capture("$pageview");
   }, [pathname]);
 
-  return children;
+  return <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures}>{children}</LazyMotion></MotionConfig>;
 }

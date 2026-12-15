@@ -1,5 +1,8 @@
 import type { Catalog } from "@/types/store";
 
+const neighborhood = process.env.NEXT_PUBLIC_NEIGHBORHOOD || "Bahria Town Phase 7";
+const city = process.env.NEXT_PUBLIC_CITY || "Gilgit";
+
 export const seedCatalog: Catalog = {
   products: [
     {
@@ -7,7 +10,7 @@ export const seedCatalog: Catalog = {
       name: "Classic Chocolate Cake",
       category: "Custom Cakes",
       description: "Moist cocoa sponge layered with silky chocolate ganache.",
-      images: ["https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "classic-1lb", label: "1 lb", price: 2200 },
         { id: "classic-2lb", label: "2 lbs", price: 4100 },
@@ -26,7 +29,7 @@ export const seedCatalog: Catalog = {
       name: "Blush Bento Cake",
       category: "Custom Cakes",
       description: "A little celebration cake, hand-piped and made to order.",
-      images: ["https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "bento-mini", label: "Mini (0.5 lb)", price: 1500 },
         { id: "bento-1lb", label: "1 lb", price: 2200 },
@@ -37,14 +40,14 @@ export const seedCatalog: Catalog = {
       customNoteLabel: "Message on Cake (Optional)",
       prepTimeNotice: "Please order at least 24 hours ahead.",
       inStock: true,
-      isFeatured: true,
+      isFeatured: false,
     },
     {
       id: "brownie-box",
       name: "Fudgy Brownie Box",
       category: "Brownies & Desserts",
       description: "Rich, crackly-top brownies baked in small batches.",
-      images: ["https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "brownie-6", label: "Box of 6", price: 1200 },
         { id: "brownie-12", label: "Box of 12", price: 2200 },
@@ -61,7 +64,7 @@ export const seedCatalog: Catalog = {
       name: "Vanilla Bean Cupcakes",
       category: "Cupcakes",
       description: "Soft vanilla cupcakes topped with lightly whipped buttercream.",
-      images: ["https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "cupcakes-6", label: "Box of 6", price: 1400 },
         { id: "cupcakes-12", label: "Box of 12", price: 2600 },
@@ -77,7 +80,7 @@ export const seedCatalog: Catalog = {
       name: "Homestyle Chicken Chow Mein",
       category: "Chinese & Rice Bowls",
       description: "Wok-tossed noodles with tender chicken and crisp vegetables.",
-      images: ["https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "chowmein-single", label: "Single Serving", price: 650 },
         { id: "chowmein-large", label: "Large Serving", price: 1150 },
@@ -88,14 +91,14 @@ export const seedCatalog: Catalog = {
       customNoteLabel: "Cooking / Packaging Instructions",
       prepTimeNotice: "Freshly cooked in about 45 minutes.",
       inStock: true,
-      isFeatured: true,
+      isFeatured: false,
     },
     {
       id: "chicken-rice-bowl",
       name: "Chicken Fried Rice Bowl",
       category: "Chinese & Rice Bowls",
       description: "Comforting fried rice with egg, vegetables and seasoned chicken.",
-      images: ["https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "rice-single", label: "Single Serving", price: 700 },
         { id: "rice-family", label: "Family Bowl (3-4 Persons)", price: 2200 },
@@ -113,7 +116,7 @@ export const seedCatalog: Catalog = {
       name: "Homestyle Chicken Platter",
       category: "Homemade Meals & Platters",
       description: "A generous family platter prepared fresh with homestyle sides.",
-      images: ["https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "platter-half", label: "Half Tray (4-5 Persons)", price: 3200 },
         { id: "platter-full", label: "Full Tray (8-10 Persons)", price: 5900 },
@@ -131,7 +134,7 @@ export const seedCatalog: Catalog = {
       name: "Hand-folded Chicken Samosas",
       category: "Frozen Snacks",
       description: "Crisp pastry filled with a savory, gently spiced chicken filling.",
-      images: ["https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=80"],
+      images: [],
       variants: [
         { id: "samosas-12", label: "Pack of 12", price: 900 },
         { id: "samosas-24", label: "Pack of 24", price: 1700 },
@@ -153,10 +156,10 @@ export const seedCatalog: Catalog = {
     isOpen: true,
     statusMessage: "Taking orders for tomorrow",
     closedMessage: "Orders are temporarily paused. Please check back soon.",
-    announcement: "Homemade meals, Chinese favorites and cakes made fresh for you.",
+    announcement: "",
     leadTime: "Custom cakes need 24 hours' notice. Fresh meals are prepared to order.",
     phone: process.env.NEXT_PUBLIC_BUSINESS_PHONE || "923236309543",
-    address: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || "Your neighborhood, Pakistan",
+    address: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || `${neighborhood}, ${city}, Pakistan`,
     freeDeliveryThreshold: 0,
   },
 };

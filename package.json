@@ -17,6 +17,7 @@
     "firebase-admin": "^14.6.0",
     "jose": "^5.9.6",
     "lucide-react": "^0.468.0",
+    "motion": "^15.0.3",
     "next": "^15.1.0",
     "posthog-js": "^1.207.0",
     "react": "^19.0.0",

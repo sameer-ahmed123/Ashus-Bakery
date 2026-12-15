@@ -1,13 +1,18 @@
 import type { Catalog } from "@/types/store";
 import { getProductImages } from "@/lib/product-images";
+import { isCustomerProduct } from "@/lib/customer-products";
 
 export function BakeryJsonLd({ catalog }: { catalog: Catalog }) {
-  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Kitchen";
-  const neighborhood = process.env.NEXT_PUBLIC_NEIGHBORHOOD || "Your Neighborhood";
-  const city = process.env.NEXT_PUBLIC_CITY || "Your City";
-  const url = process.env.NEXT_PUBLIC_SITE_URL || "https://example.com";
-  const prices = catalog.products.flatMap((item) => item.variants.map((variant) => variant.price));
-  const featured = catalog.products.find((item) => item.isFeatured);
+  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Bakery";
+  const neighborhood = process.env.NEXT_PUBLIC_NEIGHBORHOOD || "Bahria Town Phase 7";
+  const city = process.env.NEXT_PUBLIC_CITY || "Gilgit";
+  const url = process.env.NEXT_PUBLIC_SITE_URL || "https://vixrog.com";
+  const products = catalog.products.filter(isCustomerProduct);
+  const streetAddress = /^(demo|your\b)/i.test(catalog.settings.address.trim())
+    ? undefined
+    : catalog.settings.address;
+  const prices = products.flatMap((item) => item.variants.map((variant) => variant.price));
+  const featured = products.find((item) => item.isFeatured);
   const data = {
     "@context": "https://schema.org",
     "@graph": [
@@ -18,10 +23,10 @@ export function BakeryJsonLd({ catalog }: { catalog: Catalog }) {
         url,
         image: featured ? getProductImages(featured).slice(0, 1) : undefined,
         telephone: catalog.settings.phone,
-        servesCuisine: [...new Set(catalog.products.map((item) => item.category))],
+        servesCuisine: [...new Set(products.map((item) => item.category))],
         address: {
           "@type": "PostalAddress",
-          streetAddress: catalog.settings.address,
+          streetAddress,
           addressLocality: city,
           addressRegion: neighborhood,
           addressCountry: "PK",
@@ -32,10 +37,10 @@ export function BakeryJsonLd({ catalog }: { catalog: Catalog }) {
           : "PKR",
         hasMenu: {
           "@type": "Menu",
-          hasMenuSection: [...new Set(catalog.products.map((item) => item.category))].map((category) => ({
+          hasMenuSection: [...new Set(products.map((item) => item.category))].map((category) => ({
             "@type": "MenuSection",
             name: category,
-            hasMenuItem: catalog.products.filter((item) => item.category === category).map((item) => ({
+            hasMenuItem: products.filter((item) => item.category === category).map((item) => ({
               "@type": "MenuItem",
               name: item.name,
               description: item.description,
@@ -45,7 +50,7 @@ export function BakeryJsonLd({ catalog }: { catalog: Catalog }) {
           })),
         },
       },
-      ...catalog.products.map((item) => ({
+      ...products.map((item) => ({
         "@type": "Product",
         name: item.name,
         description: item.description,

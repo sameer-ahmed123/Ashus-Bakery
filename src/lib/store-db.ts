@@ -1,6 +1,7 @@
 import { seedCatalog } from "@/data/menu";
 import { getFirebaseDatabase } from "@/lib/firebase-admin";
 import { getProductImages } from "@/lib/product-images";
+import { keepSingleFeatured } from "@/lib/product-features";
 import type { Catalog, DeliveryZone, Product, StoreSettings } from "@/types/store";
 
 const paths = {
@@ -29,7 +30,7 @@ export async function getCatalog(): Promise<Catalog> {
     readOrSeed(paths.zones, seedCatalog.zones),
     readOrSeed(paths.settings, seedCatalog.settings),
   ]);
-  const products = storedProducts.map((product) => ({
+  const products = keepSingleFeatured(storedProducts).map((product) => ({
     ...product,
     images: getProductImages(product),
   }));
@@ -44,11 +45,11 @@ export async function getCatalog(): Promise<Catalog> {
 export async function updateProduct(product: Product): Promise<void> {
   const reference = requireDatabase().ref(paths.menu);
   await reference.transaction((current: Product[] | null) => {
-    const products = Array.isArray(current) ? current : structuredClone(seedCatalog.products);
+    const products = keepSingleFeatured(Array.isArray(current) ? current : structuredClone(seedCatalog.products));
     const index = products.findIndex((item) => item.id === product.id);
     if (index < 0) products.push(product);
     else products[index] = product;
-    return products;
+    return keepSingleFeatured(products, product.isFeatured ? product.id : undefined);
   });
 }
 

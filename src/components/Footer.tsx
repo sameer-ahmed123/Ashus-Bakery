@@ -4,16 +4,17 @@ import { Phone } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
 export function Footer({ phone, address }: { phone: string; address: string }) {
-  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Kitchen";
+  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Bakery";
+  const verifiedAddress = /^(demo|your\b)/i.test(address.trim()) ? "" : address;
   return (
     <footer className="border-t border-[#e8dfd5] px-5 py-10">
       <div className="mx-auto flex max-w-6xl flex-col gap-5 text-sm text-[#75685e] sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <strong className="font-serif text-lg text-[#2c1e16]">{name}</strong>
-          <p className="mt-1">{address}</p>
+          <strong className="font-display text-lg text-[#2c1e16]">{name}</strong>
+          {verifiedAddress && <p className="mt-1">{verifiedAddress}</p>}
         </div>
-        <a onClick={() => trackEvent("phone_or_social_clicked", { type: "phone" })} href={`tel:${phone}`} className="inline-flex items-center gap-2 hover:text-[#c85a32]" aria-label="Call the bakery"><Phone size={16} /> {phone}</a>
-        <a href="https://vixrog.com" target="_blank" rel="noopener" className="hover:text-[#c85a32]">Engineered by vixrog.com</a>
+        <a onClick={() => trackEvent("phone_or_social_clicked", { type: "phone" })} href={`tel:${phone}`} className="inline-flex items-center gap-2 hover:text-[#a94727]" aria-label="Call the bakery"><Phone size={16} /> {phone}</a>
+        <a href="https://vixrog.com" target="_blank" rel="noopener" className="hover:text-[#a94727]">Engineered by vixrog.com</a>
       </div>
     </footer>
   );

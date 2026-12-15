@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
-  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Kitchen";
+  const name = process.env.NEXT_PUBLIC_BAKERY_NAME || "Ashus Bakery";
   return {
     name,
     short_name: name,

@@ -1,15 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { CheckCircle2, Copy, LoaderCircle, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, LoaderCircle, UploadCloud, X } from "lucide-react";
 import { useState } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { captureAppError } from "@/lib/analytics";
 import { getProductImages } from "@/lib/product-images";
+import { keepSingleFeatured } from "@/lib/product-features";
+import { adminCardMotion, adminTransition } from "@/lib/motion";
 import type { Catalog, DeliveryZone, Product, ProductVariant, StoreSettings } from "@/types/store";
 
 type Tab = "menu" | "zones" | "operations";
-const button = "rounded-xl bg-[#c85a32] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
+const button = "rounded-xl bg-[#a94727] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8e391f] disabled:opacity-50";
 
 export function AdminDashboard({ initialCatalog }: { initialCatalog: Catalog }) {
   const [catalog, setCatalog] = useState(initialCatalog);
@@ -75,14 +78,19 @@ export function AdminDashboard({ initialCatalog }: { initialCatalog: Catalog }) 
       badge: String(data.get("badge") || "").trim() || undefined,
       inStock: product?.inStock ?? true, isFeatured: data.get("isFeatured") === "on",
     };
-    if (!item.name || !item.category || !item.images.length || item.images.length > 5 || !variants.length ||
+    if (!item.name || !item.category || (!product?.id && !item.images.length) || item.images.length > 5 || !variants.length ||
         variants.some((variant) => !variant.label || !Number.isInteger(variant.price) || variant.price <= 0) ||
         (options.length > 0 && !item.optionsLabel)) {
-      setError("Add a name, category, 1–5 photos, at least one portion with a positive price, and a label for any options.");
+      setError("Complete the required fields, add at least one photo for a new product, and check photo, portion, and option details.");
       return;
     }
     if (await request("/api/admin/menu", "POST", item)) {
-      setCatalog((value) => ({ ...value, products: value.products.some((p) => p.id === item.id) ? value.products.map((p) => p.id === item.id ? item : p) : [...value.products, item] }));
+      setCatalog((value) => {
+        const products = value.products.some((p) => p.id === item.id)
+          ? value.products.map((p) => p.id === item.id ? item : p)
+          : [...value.products, item];
+        return { ...value, products: keepSingleFeatured(products, item.isFeatured ? item.id : undefined) };
+      });
       setProduct(null);
     }
   }
@@ -100,7 +108,7 @@ export function AdminDashboard({ initialCatalog }: { initialCatalog: Catalog }) 
   }
 
   return <main className="mx-auto min-h-screen max-w-3xl px-4 pb-14 pt-6 sm:px-6">
-    <header className="flex items-center justify-between gap-3"><div className="min-w-0"><a href="/" className="text-sm text-[#9a7560]">← Storefront</a><h1 className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">Kitchen operations</h1></div><button onClick={logout} className="min-h-11 shrink-0 rounded-full border border-[#ded3c7] px-4 py-2 text-sm">Sign out</button></header>
+    <header className="flex items-center justify-between gap-3"><div className="min-w-0"><a href="/" className="inline-flex items-center gap-1 text-sm text-[#75685e]"><ArrowLeft size={16} /> Storefront</a><h1 className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">Kitchen operations</h1></div><button onClick={logout} className="min-h-11 shrink-0 rounded-full border border-[#ded3c7] px-4 py-2 text-sm">Sign out</button></header>
     <div role="tablist" className="sticky top-0 z-20 mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-[#e8dfd5] bg-[#faf7f2] p-1">
       {([["menu", "Menu"], ["zones", "Delivery"], ["operations", "Store"]] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setError(""); setNotice(""); }} className={`rounded-xl py-3 text-sm font-semibold ${tab === id ? "bg-[#2c1e16] text-white" : "text-[#75685e]"}`}>{label}</button>)}
     </div>
@@ -109,16 +117,16 @@ export function AdminDashboard({ initialCatalog }: { initialCatalog: Catalog }) 
 
     {tab === "menu" && <section className="mt-5">
       <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-serif text-2xl font-semibold">Menu items</h2><button className={`${button} min-h-11 shrink-0`} onClick={() => { setError(""); setNotice(""); setProduct({ id: "", name: "", category: "Custom Cakes", description: "", images: [], variants: [{ id: crypto.randomUUID(), label: "", price: 0 }], allowCustomNote: false, inStock: true }); }}>+ Add item</button></div>
-      <div className="space-y-3">{catalog.products.slice().reverse().map((item) => <article key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e8dfd5] bg-white p-3">
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#efe6dc]">{getProductImages(item)[0] && <Image src={getProductImages(item)[0]} alt="" width={400} height={400} sizes="64px" className="h-full w-full object-cover" />}</div>
+      <div className="space-y-3"><AnimatePresence initial={false}>{catalog.products.slice().reverse().map((item) => <m.article layout key={item.id} variants={adminCardMotion} initial="hidden" animate="visible" exit="exit" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e8dfd5] bg-white p-3">
+        <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#efe6dc] text-[#a94727]">{getProductImages(item)[0] ? <Image src={getProductImages(item)[0]} alt={`${item.name}, product photo`} width={400} height={400} sizes="64px" className="h-full w-full object-cover" /> : <UploadCloud aria-hidden="true" size={22} />}</div>
         <div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{item.name}</h3><p className="text-sm text-[#75685e]">From Rs. {Math.min(...item.variants.map((variant) => variant.price)).toLocaleString("en-PK")} · {item.category}</p></div>
         <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
-          <button aria-pressed={item.inStock} onClick={() => stock(item)} disabled={busy} className={`min-h-11 rounded-full px-3 py-2 text-xs font-semibold ${item.inStock ? "bg-[#e6eee0] text-[#44633f]" : "bg-[#f3e5dc] text-[#98462a]"}`}>{item.inStock ? "In stock" : "Sold out"}</button>
+          <button aria-pressed={item.inStock} onClick={() => stock(item)} disabled={busy} className={`min-h-11 rounded-full px-3 py-2 text-xs font-semibold ${item.inStock ? "bg-[#e6eee0] text-[#44633f]" : "bg-[#f3e5dc] text-[#98462a]"}`}><m.span key={String(item.inStock)} initial={{ opacity: 0.6, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={adminTransition}>{item.inStock ? "In stock" : "Sold out"}</m.span></button>
           <button onClick={() => { setError(""); setNotice(""); setProduct(item); }} className="min-h-11 rounded-lg px-3 text-sm underline">Edit</button>
           <button onClick={() => { setError(""); setNotice(""); setProduct({ ...item, id: crypto.randomUUID(), name: `${item.name} (Copy)` }); }} aria-label={`Duplicate ${item.name}`} title="Duplicate" className="grid h-11 w-11 place-items-center rounded-lg text-[#75685e]"><Copy size={17} /></button>
-          <button onClick={() => deleteProduct(item)} aria-label={`Delete ${item.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-lg text-red-700">×</button>
+          <button onClick={() => deleteProduct(item)} aria-label={`Delete ${item.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-red-700"><X size={18} /></button>
         </div>
-      </article>)}</div>
+      </m.article>)}</AnimatePresence></div>
     </section>}
 
     {tab === "zones" && <ZoneEditor zones={catalog.zones} onSave={saveZones} busy={busy} />}
@@ -178,8 +186,8 @@ function ProductEditor({ product, onSave, onClose, busy, error }: { product: Pro
     setUploadState(images.length > 1 ? "uploaded" : "empty");
     setUploadError("");
   }
-  return <div className="fixed inset-0 z-40 flex items-end justify-center bg-[#21160f]/55 sm:items-center sm:p-5"><form onSubmit={submit} aria-labelledby="product-editor-title" className="max-h-[94dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-3xl bg-[#faf7f2] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl">
-    <div className="flex items-center justify-between gap-3"><h2 id="product-editor-title" className="font-serif text-2xl font-semibold">{isNew ? "Add menu item" : "Edit menu item"}</h2><button type="button" onClick={onClose} aria-label="Close editor" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[#efe6dc]"><X size={20} /></button></div>
+  return   <div className="fixed inset-0 z-40 flex items-end justify-center bg-[#21160f]/55 sm:items-center sm:p-5"><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="product-editor-title" className="max-h-[94dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-3xl bg-[#faf7f2] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl">
+  <div className="flex items-center justify-between gap-3"><h2 id="product-editor-title" className="font-serif text-2xl font-semibold">{isNew ? "Add menu item" : "Edit menu item"}</h2><button autoFocus type="button" onClick={onClose} aria-label="Close editor" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[#efe6dc]"><X size={20} /></button></div>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-semibold">Name<input required name="name" defaultValue={product.name} className="mt-1 min-h-11 w-full rounded-xl border border-[#ded3c7] bg-white p-3" /></label>
       <label className="text-sm font-semibold">Category<input required name="category" defaultValue={product.category} placeholder="Bento Cakes" className="mt-1 min-h-11 w-full rounded-xl border border-[#ded3c7] bg-white p-3" /></label>
@@ -197,13 +205,13 @@ function ProductEditor({ product, onSave, onClose, busy, error }: { product: Pro
                 : <><UploadCloud size={17} /> Choose photos to upload.</>}
         </p>
         {images.length > 0 && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {images.map((image, index) => <div key={`${image}-${index}`} className="overflow-hidden rounded-xl border border-[#e8dfd5] bg-white">
+          <AnimatePresence initial={false}>{images.map((image, index) => <m.div layout key={image} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={adminTransition} className="overflow-hidden rounded-xl border border-[#e8dfd5] bg-white">
             <Image src={image} alt={`${product.name || "New product"} photo ${index + 1}`} width={600} height={450} sizes="(max-width: 640px) 50vw, 200px" className="aspect-[4/3] h-auto w-full object-cover" />
             <div className="flex flex-wrap items-center justify-between gap-1 p-2">
               <button type="button" onClick={() => setCover(index)} disabled={index === 0} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-[#a94727] disabled:text-[#75685e]">{index === 0 ? "Cover photo" : "Set as cover"}</button>
               <button type="button" onClick={() => removePhoto(index)} aria-label={`Remove photo ${index + 1}`} className="grid h-9 w-9 place-items-center rounded-lg text-red-700"><X size={17} /></button>
             </div>
-          </div>)}
+          </m.div>)}</AnimatePresence>
         </div>}
       </div>
       <fieldset className="space-y-2 sm:col-span-2">
@@ -214,7 +222,7 @@ function ProductEditor({ product, onSave, onClose, busy, error }: { product: Pro
           <input id={`variant-label-${index}`} required name="variantLabel" value={variant.label} onChange={(event) => setVariants((items) => items.map((item, i) => i === index ? { ...item, label: event.target.value } : item))} placeholder="e.g. Half Tray (4-5 Persons)" className="min-h-11 min-w-0 rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />
           <label className="sr-only" htmlFor={`variant-price-${index}`}>Price in rupees</label>
           <input id={`variant-price-${index}`} required name="variantPrice" type="number" min="1" step="1" value={variant.price || ""} onChange={(event) => setVariants((items) => items.map((item, i) => i === index ? { ...item, price: Number(event.target.value) } : item))} placeholder="Price (Rs.)" className="min-h-11 w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />
-          <button type="button" disabled={variants.length === 1} onClick={() => setVariants((items) => items.filter((_, i) => i !== index))} aria-label={`Remove portion ${variant.label || index + 1}`} className="grid h-11 w-11 place-items-center rounded-lg text-lg text-red-700 disabled:opacity-30">×</button>
+          <button type="button" disabled={variants.length === 1} onClick={() => setVariants((items) => items.filter((_, i) => i !== index))} aria-label={`Remove portion ${variant.label || index + 1}`} className="grid h-11 w-11 place-items-center rounded-lg text-red-700 disabled:opacity-30"><X size={17} /></button>
         </div>)}
         <button type="button" onClick={() => setVariants((items) => [...items, { id: crypto.randomUUID(), label: "", price: 0 }])} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-[#a94727]">+ Add size / portion</button>
       </fieldset>
@@ -227,7 +235,7 @@ function ProductEditor({ product, onSave, onClose, busy, error }: { product: Pro
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured} /> Feature on storefront</label>
     </div>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    <button type="submit" disabled={busy || uploadState === "uploading" || !images.length} className={`${button} mt-5 min-h-12 w-full`}>{uploadState === "uploading" ? "Uploading photos…" : busy ? "Saving…" : "Save menu item"}</button>
+    <button type="submit" disabled={busy || uploadState === "uploading" || (isNew && !images.length)} className={`${button} mt-5 min-h-12 w-full`}>{uploadState === "uploading" ? "Uploading photos…" : busy ? "Saving…" : "Save menu item"}</button>
   </form></div>;
 }
 
@@ -237,7 +245,7 @@ function ZoneEditor({ zones, onSave, busy }: { zones: DeliveryZone[]; onSave: (z
   return <section className="mt-5"><div className="flex items-center justify-between"><h2 className="font-serif text-2xl font-semibold">Delivery zones</h2><button onClick={add} className="rounded-xl border border-[#ded3c7] px-4 py-3 text-sm">+ Add zone</button></div>
     <div className="mt-4 space-y-3">{items.map((zone, i) => <div key={zone.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-[#e8dfd5] bg-white p-3">
       <input aria-label="Zone name" value={zone.name} onChange={(e) => setItems((value) => value.map((z, n) => n === i ? { ...z, name: e.target.value } : z))} placeholder="Neighborhood" className="min-h-11 min-w-0 rounded-lg border border-[#ded3c7] p-2 text-sm" />
-      <button aria-label={`Remove ${zone.name || "zone"}`} onClick={() => setItems((value) => value.filter((_, n) => n !== i))} className="grid h-11 w-11 place-items-center rounded-lg text-lg text-red-700">×</button>
+      <button aria-label={`Remove ${zone.name || "zone"}`} onClick={() => setItems((value) => value.filter((_, n) => n !== i))} className="grid h-11 w-11 place-items-center rounded-lg text-red-700"><X size={17} /></button>
       <div className="col-span-2 flex flex-wrap items-center gap-3">
         <label className="flex min-h-11 items-center gap-2 text-sm text-[#75685e]">Fee (Rs.)<input aria-label="Delivery fee in rupees" type="number" min="0" value={zone.fee} onChange={(e) => setItems((value) => value.map((z, n) => n === i ? { ...z, fee: Number(e.target.value) } : z))} className="w-28 rounded-lg border border-[#ded3c7] p-2 text-sm text-[#2c1e16]" /></label>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input aria-label="Zone active" type="checkbox" checked={zone.active} onChange={(e) => setItems((value) => value.map((z, n) => n === i ? { ...z, active: e.target.checked } : z))} className="h-5 w-5" /> Available</label>
@@ -259,6 +267,7 @@ function OperationsEditor({ settings, onSave, busy }: { settings: StoreSettings;
       <Field label="Lead-time notice" value={value.leadTime} onChange={(leadTime) => update({ leadTime })} />
       <Field label="WhatsApp receiving number" value={value.phone} onChange={(phone) => update({ phone })} />
       <Field label="Business address" value={value.address} onChange={(address) => update({ address })} />
+      <Field label="Hero image URL" value={value.heroImageUrl || ""} onChange={(heroImageUrl) => update({ heroImageUrl })} />
       <label className="block text-sm font-semibold">Free delivery threshold (Rs.)<input type="number" min="0" step="1" value={value.freeDeliveryThreshold ?? 0} onChange={(event) => update({ freeDeliveryThreshold: Number(event.target.value) })} className="mt-1 min-h-11 w-full rounded-xl border border-[#ded3c7] p-3 font-normal" /><small className="mt-1 block font-normal text-[#75685e]">Set to 0 to disable free delivery.</small></label>
       <button onClick={() => onSave(value)} disabled={busy} className={`${button} w-full`}>Save store settings</button>
     </div>
