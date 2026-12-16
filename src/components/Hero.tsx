@@ -49,10 +49,10 @@ export function Hero({ bakeryName, neighborhood, city, settings, zones }: {
           Custom cakes, brownies, and Chinese and desi platters, made fresh to order.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <a href="#menu" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#C85A32] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#A94727] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF7F2]">
+          <a href="#menu" className="pressable inline-flex min-h-12 items-center gap-2 rounded-full bg-[#C85A32] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#A94727] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF7F2]">
             Browse Menu &amp; Order <ArrowDown size={17} aria-hidden="true" />
           </a>
-          <a href={inquiryUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("custom_inquiry_clicked")} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#FAF7F2]/65 px-5 py-3 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#FAF7F2]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF7F2]">
+          <a href={inquiryUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("custom_inquiry_clicked")} className="pressable inline-flex min-h-12 items-center gap-2 rounded-full border border-[#FAF7F2]/65 px-5 py-3 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#FAF7F2]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF7F2]">
             Ask About Custom Orders <MessageCircle size={17} aria-hidden="true" />
           </a>
         </div>

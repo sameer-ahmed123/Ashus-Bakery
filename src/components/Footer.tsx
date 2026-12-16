@@ -13,8 +13,8 @@ export function Footer({ phone, address }: { phone: string; address: string }) {
           <strong className="font-display text-lg text-[#2c1e16]">{name}</strong>
           {verifiedAddress && <p className="mt-1">{verifiedAddress}</p>}
         </div>
-        <a onClick={() => trackEvent("phone_or_social_clicked", { type: "phone" })} href={`tel:${phone}`} className="inline-flex items-center gap-2 hover:text-[#a94727]" aria-label="Call the bakery"><Phone size={16} /> {phone}</a>
-        <a href="https://vixrog.com" target="_blank" rel="noopener" className="hover:text-[#a94727]">Engineered by vixrog.com</a>
+        <a onClick={() => trackEvent("phone_or_social_clicked", { type: "phone" })} href={`tel:${phone}`} className="pressable inline-flex items-center gap-2 hover:text-[#a94727]" aria-label="Call the bakery"><Phone size={16} /> {phone}</a>
+        <a href="https://vixrog.com" target="_blank" rel="noopener" className="pressable hover:text-[#a94727]">Engineered by vixrog.com</a>
       </div>
     </footer>
   );
