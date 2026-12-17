@@ -34,7 +34,7 @@ export function generateWhatsAppOrderUrl(
     "",
     `*Name:* ${customer.name}`,
     `*Phone:* ${customer.phone}`,
-    `*Address:* ${customer.address}`,
+    ...(customer.address ? [`*Address:* ${customer.address}`] : []),
     `*Delivery:* ${customer.deliveryDate}, ${customer.timeSlot}`,
   ].join("\n");
   return {

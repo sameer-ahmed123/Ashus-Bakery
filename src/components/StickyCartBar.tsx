@@ -16,7 +16,7 @@ export function StickyCartBar({ itemCount, subtotal, onOpen }: Props) {
         <p className="tabular-nums text-xs text-[#75685e]">{itemCount} {itemCount === 1 ? "item" : "items"}</p>
         <p className="tabular-nums font-semibold">Rs. {subtotal.toLocaleString("en-PK")}</p>
       </div>
-      <button onClick={onOpen} aria-label={`Review cart with ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="pressable tabular-nums min-h-11 rounded-full bg-[#a94727] px-5 py-2.5 text-sm font-semibold text-white">Review cart ({itemCount})</button>
+      <button onClick={onOpen} aria-label={`Review cart with ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="pressable tabular-nums min-h-12 rounded-full bg-[#a94727] px-5 py-3 text-sm font-semibold text-white">Review cart ({itemCount})</button>
     </div>
   </m.div>;
 }

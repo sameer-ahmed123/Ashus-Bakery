@@ -48,6 +48,7 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
   const [option, setOption] = useState("");
   const [note, setNote] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
+  const [reviewCustomer, setReviewCustomer] = useState<CustomerDetails | null>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 639px)");
@@ -78,17 +79,20 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
             typeof value.image === "string" ? value.image : "";
           if (!productId || !name || !Number.isFinite(unitPrice) || unitPrice <= 0 ||
               !Number.isInteger(quantity) || quantity <= 0) return [];
+          const product = catalog.products.find((item) => item.id === productId);
+          const variant = product?.variants.find((item) => item.id === (typeof value.variantId === "string" ? value.variantId : variantLabel));
+          if (!product?.inStock || !variant) return [];
           const item = {
             productId,
-            name,
-            imageUrl: getProductImages({ imageUrl: savedImage })[0] || "",
-            variantId: typeof value.variantId === "string" ? value.variantId : variantLabel,
-            variantLabel,
+            name: product.name,
+            imageUrl: getProductImages(product)[0] || getProductImages({ imageUrl: savedImage })[0] || "",
+            variantId: variant.id,
+            variantLabel: variant.label,
             optionLabel: typeof value.optionLabel === "string" ? value.optionLabel :
               typeof value.flavor === "string" ? "Flavor" : undefined,
             option,
             note,
-            unitPrice,
+            unitPrice: variant.price,
             quantity,
           };
           return [{ ...item, key: cartItemKey(item) }];
@@ -102,12 +106,41 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
       }
     } catch { setCart([]); }
     setCartHydrated(true);
-  }, []);
+  }, [catalog.products]);
   useEffect(() => { if (cartHydrated) localStorage.setItem("ashus-cart", JSON.stringify(cart)); }, [cart, cartHydrated]);
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchQuery(searchInput.trim().toLocaleLowerCase()), 180);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+  useEffect(() => setReviewCustomer(null), [cart, zoneId, paymentMethod]);
+
+  useEffect(() => {
+    if (!selected && !cartOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (selected) setSelected(null);
+        else setCartOpen(false);
+      }
+      if (event.key !== "Tab") return;
+      const dialog = document.querySelector<HTMLElement>(selected ? '[role="dialog"][aria-labelledby="product-title"]' : '[role="dialog"][aria-label="Your cart and checkout"]');
+      if (!dialog) return;
+      const controls = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])')];
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [selected, cartOpen]);
 
   const storefrontProducts = useMemo(() => catalog.products.filter(isCustomerProduct), [catalog.products]);
   const categories = useMemo(() => ["All", ...new Set(storefrontProducts.map((item) => item.category))], [storefrontProducts]);
@@ -208,7 +241,7 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
     if (delta > 0) addQuickProduct(product);
     else if (existing) changeQuantity(existing.key, -1);
   }
-  function checkout(form: FormData) {
+  function prepareCheckout(form: FormData) {
     setCheckoutError("");
     const zone = catalog.zones.find((item) => item.id === form.get("zone") && item.active);
     if (!zone) { setCheckoutError("Choose an available delivery area."); return; }
@@ -226,8 +259,12 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
         (freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold) ? 0 : zone.fee,
       paymentMethod: selectedPayment,
     };
+    setReviewCustomer(customer);
+  }
+  function sendReviewedOrder() {
+    if (!reviewCustomer) return;
     try {
-      const result = generateWhatsAppOrderUrl(cart, customer, catalog.settings.phone);
+      const result = generateWhatsAppOrderUrl(cart, reviewCustomer, catalog.settings.phone);
       trackEvent("whatsapp_checkout_initiated", { value: result.total, item_count: itemCount, order_reference: result.reference });
       window.location.assign(result.url);
     } catch (error) {
@@ -264,9 +301,9 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
           : quickAdd
             ? quantity > 0
               ? <div className="flex min-h-11 items-center justify-between rounded-full border border-[#a94727] px-3">
-                <button onClick={() => changeQuickQuantity(product, -1)} aria-label={`Remove one ${product.name}`} className="pressable grid h-9 w-9 place-items-center rounded-full hover:bg-[#f3e5dc]"><Minus size={17} /></button>
+                <button onClick={() => changeQuickQuantity(product, -1)} aria-label={`Remove one ${product.name}`} className="pressable grid h-11 w-11 place-items-center rounded-full hover:bg-[#f3e5dc]"><Minus size={17} /></button>
                 <span className="tabular-nums text-sm font-semibold">{quantity} in cart</span>
-                <button onClick={() => changeQuickQuantity(product, 1)} aria-label={`Add one ${product.name}`} className="pressable grid h-9 w-9 place-items-center rounded-full hover:bg-[#f3e5dc]"><Plus size={17} /></button>
+                <button onClick={() => changeQuickQuantity(product, 1)} aria-label={`Add one ${product.name}`} className="pressable grid h-11 w-11 place-items-center rounded-full hover:bg-[#f3e5dc]"><Plus size={17} /></button>
               </div>
               : <button onClick={() => addQuickProduct(product)} className="pressable min-h-11 w-full rounded-full bg-[#a94727] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8e391f]">Add to cart</button>
             : <button onClick={() => configure(product)} className="pressable min-h-11 w-full rounded-full bg-[#a94727] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8e391f]">Choose size &amp; options</button>}
@@ -283,7 +320,8 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
         <a href="#" className="pressable font-display min-w-0 truncate text-xl font-bold tracking-tight">{bakeryName}<span className="text-[#a94727]">.</span></a>
         <div className="flex shrink-0 items-center gap-3 text-sm sm:gap-5">
           <a href="#menu" className="pressable hidden sm:inline hover:text-[#a94727]">Our menu</a>
-          <button onClick={() => { trackEvent("cart_opened"); setCartOpen(true); }} aria-label={`Review cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="pressable relative rounded-full border border-[#ded3c7] p-2.5">
+          <a href="#menu" className="pressable min-h-11 inline-flex items-center rounded-full px-2 text-sm sm:hidden">Menu</a>
+          <button onClick={() => { trackEvent("cart_opened"); setCartOpen(true); }} aria-label={`Review cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="pressable relative grid h-11 w-11 place-items-center rounded-full border border-[#ded3c7]">
             <ShoppingBag size={19} />{itemCount > 0 && <span className="tabular-nums absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#a94727] px-1 text-[11px] text-white">{itemCount}</span>}
           </button>
         </div>
@@ -301,8 +339,13 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
         <label className="mt-7 flex min-h-12 items-center gap-3 rounded-2xl border border-[#ded3c7] bg-white px-4 focus-within:border-[#a94727]">
           <Search size={18} className="shrink-0 text-[#75685e]" />
           <input type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search meals, cakes, flavors..." aria-label="Search menu" className="min-w-0 flex-1 bg-transparent py-3 text-sm" />
+          {searchInput && <button type="button" onClick={() => setSearchInput("")} aria-label="Clear menu search" className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#75685e] hover:bg-[#f3e5dc]"><X size={18} /></button>}
         </label>
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2">{categories.map((item) => <m.button layout transition={microSpring} key={item} onClick={() => setCategory(item)} aria-pressed={category === item} className={`pressable relative shrink-0 rounded-full px-4 py-2 text-sm ${category === item ? "text-white" : "border border-[#ded3c7] hover:border-[#a94727]"}`}>
+        <div className="mt-2 flex min-h-6 items-center justify-between gap-3 text-xs text-[#75685e]">
+          <span aria-live="polite">{visible.length} {visible.length === 1 ? "item" : "items"}</span>
+          {(category !== "All" || searchInput) && <button type="button" onClick={() => { setCategory("All"); setSearchInput(""); }} className="pressable min-h-11 px-2 font-semibold text-[#a94727]">Reset filters</button>}
+        </div>
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-2">{categories.map((item) => <m.button layout transition={microSpring} key={item} onClick={() => setCategory(item)} aria-pressed={category === item} className={`pressable relative min-h-11 shrink-0 rounded-full px-4 py-2 text-sm ${category === item ? "text-white" : "border border-[#ded3c7] hover:border-[#a94727]"}`}>
           {category === item && <m.span layoutId="active-category-pill" className="absolute inset-0 rounded-full bg-[#2c1e16]" transition={microSpring} />}
           <span className="relative z-10">{item}</span>
         </m.button>)}</div>
@@ -346,14 +389,14 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
     {selected && <m.div key="product-modal-backdrop" variants={backdropMotion} initial="hidden" animate="visible" exit="exit" className="fixed inset-0 z-50 flex items-end justify-center bg-[#21160f]/55 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <m.section role="dialog" aria-modal="true" aria-labelledby="product-title" variants={isSmallScreen ? sheetMotion : modalMotion} initial="hidden" animate="visible" exit="exit" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#faf7f2] p-6 sm:rounded-3xl" onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
         <div className="flex justify-between gap-3"><h2 id="product-title" className="font-display text-2xl font-semibold">{selected.name}</h2><button autoFocus onClick={() => setSelected(null)} aria-label="Close product details" className="pressable grid h-11 w-11 shrink-0 place-items-center"><X /></button></div>
-        <div className="relative mt-5 overflow-hidden rounded-2xl bg-[#efe6dc]">
+        <div className="relative mt-5 overflow-hidden rounded-2xl bg-[#efe6dc] sm:max-h-[420px]">
           {displayGalleryImages.length
             ? <div ref={galleryTrack} onScroll={syncGalleryPosition} className="flex snap-x snap-mandatory overflow-x-auto touch-pan-x motion-reduce:scroll-auto">
               {displayGalleryImages.map((image, index) => <div key={`${image}-${index}`} className="relative aspect-[4/3] w-full flex-none snap-center">
                 <Image src={image} alt={`${selected.name}, product photo ${index + 1}`} fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover" />
               </div>)}
             </div>
-            : <div aria-hidden="true" className="grid aspect-[4/3] place-items-center text-[#a94727]">{selected.category.toLowerCase().includes("cake") || selected.category.toLowerCase().includes("dessert") ? <CakeSlice size={52} strokeWidth={1.4} /> : <UtensilsCrossed size={52} strokeWidth={1.4} />}</div>}
+            : <div aria-hidden="true" className="grid aspect-[4/3] place-items-center bg-gradient-to-br from-[#efe6dc] to-[#e3d2c1] text-[#a94727]">{selected.category.toLowerCase().includes("cake") || selected.category.toLowerCase().includes("dessert") ? <CakeSlice size={52} strokeWidth={1.4} /> : <UtensilsCrossed size={52} strokeWidth={1.4} />}</div>}
           {galleryImages.length > 1 && <>
             <button onClick={() => inspectPhoto((galleryIndex + galleryImages.length - 1) % galleryImages.length)} aria-label="Previous product photo" className="pressable absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90"><ChevronLeft /></button>
             <button onClick={() => inspectPhoto((galleryIndex + 1) % galleryImages.length)} aria-label="Next product photo" className="pressable absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90"><ChevronRight /></button>
@@ -387,16 +430,16 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
               <div className="text-xs text-[#75685e]">{item.variantLabel}{item.option ? ` · ${item.optionLabel || "Choice"}: ${item.option}` : ""}{item.note ? ` · “${item.note}”` : ""}</div>
               <div className="mt-1 text-xs text-[#75685e]">Unit price: <span className="tabular-nums">{money(item.unitPrice)}</span></div>
               <div className="mt-2 flex flex-wrap items-center gap-1">
-                <button onClick={() => changeQuantity(item.key, -1)} aria-label={`Remove one ${item.name}`} className="pressable grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#ded3c7]"><Minus size={15} /></button>
+                <button onClick={() => changeQuantity(item.key, -1)} aria-label={`Remove one ${item.name}`} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#ded3c7]"><Minus size={15} /></button>
                 <span aria-label="Quantity" className="tabular-nums min-w-6 text-center text-sm font-semibold">{item.quantity}</span>
-                <button onClick={() => changeQuantity(item.key, 1)} aria-label={`Add one ${item.name}`} className="pressable grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#ded3c7]"><Plus size={15} /></button>
+                <button onClick={() => changeQuantity(item.key, 1)} aria-label={`Add one ${item.name}`} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#ded3c7]"><Plus size={15} /></button>
                 <b className="tabular-nums ml-auto whitespace-nowrap text-sm">Line total: {money(item.unitPrice * item.quantity)}</b>
-                <button onClick={() => changeQuantity(item.key, -item.quantity)} aria-label={`Remove ${item.name} from cart`} className="pressable grid h-9 w-9 shrink-0 place-items-center rounded-lg text-red-700"><Trash2 size={17} /></button>
+                <button onClick={() => changeQuantity(item.key, -item.quantity)} aria-label={`Remove ${item.name} from cart`} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-lg text-red-700"><Trash2 size={17} /></button>
               </div>
             </div>
           </m.div>)}</AnimatePresence>}
 
-          {!!cart.length && <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); checkout(new FormData(event.currentTarget)); }} className="space-y-3 pt-5">
+          {!!cart.length &&           <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); prepareCheckout(new FormData(event.currentTarget)); }} className="space-y-3 pt-5">
             <fieldset>
               <legend className="font-display mb-2 text-lg font-semibold">Payment method</legend>
               <div className="grid gap-2">
@@ -409,9 +452,10 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
             <h3 className="font-display pt-2 text-lg font-semibold">Delivery details</h3>
             <input required name="name" autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />
             <input required name="phone" type="tel" autoComplete="tel" placeholder="Phone number" className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />
-            <input required={!pickup} name="address" autoComplete="street-address" placeholder={pickup ? "Address (not needed for pickup)" : "Delivery address"} className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />
+            {!pickup && <input required name="address" autoComplete="street-address" placeholder="Delivery address" className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" />}
             <select required name="zone" value={zoneId} onChange={(event) => setZoneId(event.target.value)} className="tabular-nums w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm"><option value="" disabled>Delivery area</option>{catalog.zones.filter((zone) => zone.active).map((zone) => <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee ? money(zone.fee) : "Free"}</option>)}</select>
-            <div className="grid grid-cols-2 gap-3"><input required type="date" name="deliveryDate" min={new Date().toISOString().slice(0, 10)} className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" /><select required name="timeSlot" defaultValue="" className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm"><option value="" disabled>Time slot</option><option>10 am – 1 pm</option><option>1 pm – 4 pm</option><option>4 pm – 7 pm</option></select></div>
+            {selectedZone && <p className="rounded-lg bg-[#efe6dc] px-3 py-2 text-xs text-[#66584d]">{pickup ? "Pickup has no delivery fee." : `${selectedZone.name} delivery: ${money(appliedDeliveryFee)}${freeDeliveryThreshold > 0 && qualifiesForFreeDelivery ? " — free delivery applied" : ""}`}</p>}
+            <div className="grid gap-3 sm:grid-cols-2"><input required type="date" name="deliveryDate" min={new Date().toISOString().slice(0, 10)} className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm" /><select required name="timeSlot" defaultValue="" className="w-full rounded-xl border border-[#ded3c7] bg-white p-3 text-sm"><option value="" disabled>Time slot</option><option>10 am – 1 pm</option><option>1 pm – 4 pm</option><option>4 pm – 7 pm</option></select></div>
             {checkoutError && <p role="alert" className="text-sm text-red-700">{checkoutError}</p>}
           </form>}
         </div>
@@ -422,8 +466,17 @@ export function Storefront({ catalog, bakeryName, neighborhood, city }: { catalo
             ? <p className="mt-2 rounded-lg bg-[#e6eee0] px-3 py-2 text-xs font-medium text-[#44633f]">Your order qualifies for free delivery.</p>
             : <p className="mt-2 rounded-lg bg-[#efe6dc] px-3 py-2 text-xs text-[#66584d]">Add <span className="tabular-nums">{money(freeDeliveryThreshold - subtotal)}</span> more for FREE delivery.</p>)}
           <div className="mt-2 flex justify-between border-t border-[#e8dfd5] pt-2 font-semibold"><span>Total</span><b className="tabular-nums">{money(subtotal + appliedDeliveryFee)}</b></div>
-          <button form="checkout-form" type="submit" disabled={!catalog.settings.isOpen} className="pressable mt-4 min-h-12 w-full rounded-full bg-[#a94727] py-3.5 font-semibold text-white transition-colors hover:bg-[#8e391f] disabled:bg-[#efe6dc] disabled:text-[#66584d]">{catalog.settings.isOpen ? "Send order on WhatsApp" : "Orders currently paused"}</button>
-          <p className="mt-2 text-center text-xs text-[#75685e]">Delivery fee and payment method are included in your WhatsApp order.</p>
+          {reviewCustomer ? <div role="alertdialog" aria-label="Review your order" className="mt-3 rounded-2xl border border-[#ded3c7] bg-white p-3">
+            <p className="text-sm font-semibold">Review before sending</p>
+            <p className="mt-1 text-xs leading-5 text-[#75685e]">{reviewCustomer.name} · {reviewCustomer.phone}<br />{reviewCustomer.zone} · {reviewCustomer.paymentMethod}<br />{reviewCustomer.deliveryDate}, {reviewCustomer.timeSlot}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setReviewCustomer(null)} className="pressable min-h-12 rounded-full border border-[#ded3c7] px-3 text-sm font-semibold">Edit details</button>
+              <button type="button" onClick={sendReviewedOrder} className="pressable min-h-12 rounded-full bg-[#a94727] px-3 text-sm font-semibold text-white">Confirm &amp; send</button>
+            </div>
+          </div> : <>
+            <button form="checkout-form" type="submit" disabled={!catalog.settings.isOpen} className="pressable mt-4 min-h-12 w-full rounded-full bg-[#a94727] py-3.5 font-semibold text-white transition-colors hover:bg-[#8e391f] disabled:bg-[#efe6dc] disabled:text-[#66584d]">{catalog.settings.isOpen ? "Review & send on WhatsApp" : "Orders currently paused"}</button>
+            <p className="mt-2 text-center text-xs text-[#75685e]">You will review the final amount before opening WhatsApp.</p>
+          </>}
         </div>}
       </m.aside>
     </m.div>}

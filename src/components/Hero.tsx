@@ -42,7 +42,7 @@ export function Hero({ bakeryName, neighborhood, city, settings, zones }: {
         transition={warmReveal}
         className="max-w-3xl"
       >
-        <h1 className="font-display max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl md:text-7xl">
+        <h1 className="font-display max-w-3xl text-3xl font-semibold leading-[1.05] tracking-tight sm:text-5xl md:text-7xl">
           {bakeryName} — Fresh Cakes &amp; Homemade Meals in {neighborhood}, {city}
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-7 text-[#FAF7F2] sm:text-lg">
