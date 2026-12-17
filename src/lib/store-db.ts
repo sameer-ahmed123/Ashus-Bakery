@@ -26,7 +26,7 @@ function requireDatabase() {
 
 export async function getCatalog(): Promise<Catalog> {
   const [storedProducts, zones, storedSettings] = await Promise.all([
-    readOrSeed(paths.menu, seedCatalog.products),
+    readOrSeed<Product[]>(paths.menu, []),
     readOrSeed(paths.zones, seedCatalog.zones),
     readOrSeed(paths.settings, seedCatalog.settings),
   ]);
@@ -45,7 +45,7 @@ export async function getCatalog(): Promise<Catalog> {
 export async function updateProduct(product: Product): Promise<void> {
   const reference = requireDatabase().ref(paths.menu);
   await reference.transaction((current: Product[] | null) => {
-    const products = keepSingleFeatured(Array.isArray(current) ? current : structuredClone(seedCatalog.products));
+    const products = keepSingleFeatured(Array.isArray(current) ? current : []);
     const index = products.findIndex((item) => item.id === product.id);
     if (index < 0) products.push(product);
     else products[index] = product;
@@ -56,7 +56,7 @@ export async function updateProduct(product: Product): Promise<void> {
 export async function removeProduct(id: string): Promise<void> {
   const reference = requireDatabase().ref(paths.menu);
   await reference.transaction((current: Product[] | null) =>
-    (Array.isArray(current) ? current : structuredClone(seedCatalog.products)).filter((item) => item.id !== id),
+    (Array.isArray(current) ? current : []).filter((item) => item.id !== id),
   );
 }
 
